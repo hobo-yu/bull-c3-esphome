@@ -1,0 +1,103 @@
+esphome:
+  name: bull-c3
+  friendly_name: "Bull C3"
+
+esp32:
+  board: esp32-c3-devkitm-1
+  framework:
+    type: esp-idf
+
+logger:
+
+# 原生 API，无任何密码/加密
+# reboot_timeout: 0s = HA 未连接(无 API 客户端)时不自动重启，C3 长期自治
+# 暴露两个 action 给 HA：换账号后可远程更新密钥，无需重新烧录
+api:
+  reboot_timeout: 0s
+  actions:
+    - action: bull_set_key
+      variables:
+        key_hex: string
+        iv: string
+      then:
+        - lambda: |-
+            id(bull_charger_hub)->set_session_key(key_hex.str(), iv.str());
+    - action: bull_get_cipher
+      variables:
+        random: string
+      then:
+        - lambda: |-
+            id(bull_charger_hub)->request_cipher(random.str());
+    - action: bull_read_attr
+      variables:
+        attr: int
+      then:
+        - lambda: |-
+            id(bull_charger_hub)->read_attribute(attr);
+
+# OTA，无密码
+ota:
+  - platform: esphome
+
+# 初始 WiFi：预置凭证；若连不上则开热点 + captive portal 现场配网
+# use_address: 跨网段时 ESPHome(OTA/日志/API) 靠 mDNS 发现不了节点，可按需固化地址
+# 例：use_address: 192.168.x.x （按你的网络修改）
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  ap:
+    ssid: "Bull Charger Fallback"
+    password: !secret fallback_ap_password
+
+captive_portal:
+
+# Web 页面（最新 v3，HA 风格，无密码）
+web_server:
+  port: 80
+  version: 3
+  local: true
+
+# ---- BLE 读公牛充电桩实时数据 ----
+external_components:
+  - source:
+      type: local
+      path: components
+
+esp32_ble_tracker:
+
+ble_client:
+  - mac_address: !secret charger_mac
+    id: bull_ble
+
+bull_charger:
+  id: bull_charger_hub
+  ble_client_id: bull_ble
+  update_interval: 30s
+  cipher:
+    name: "Auth Cipher"
+    id: bull_auth_cipher
+  probe:
+    name: "Attr Probe"
+    id: bull_attr_probe
+  voltage:
+    name: "Charger Voltage"
+  current:
+    name: "Charger Current"
+  power:
+    name: "Charger Power"
+  energy:
+    name: "Charger Energy"
+  charging_time:
+    name: "Charging Time"
+  mb_temperature:
+    name: "Charger MB Temp"
+  slot_temperature:
+    name: "Charger Slot Temp"
+  gun_temperature:
+    name: "Charger Gun Temp"
+  supply_current:
+    name: "Supply Capability"
+  cp_status:
+    name: "Plug Status"
+  status:
+    name: "Charger Status"
