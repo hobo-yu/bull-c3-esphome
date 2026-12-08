@@ -9,7 +9,7 @@
 **实测设备**：公牛 **D3-B32EC** 交流充电桩（7kW / 32A 单相，4m 箱装，pid=354，BLE 走 SigMesh 协议）。
 
 **配套项目**：密钥获取与自动下发由 HA 集成完成 →
-[hass-iotbull](https://github.com/15158193831/hass-iotbull)
+[hass-iotbull](https://github.com/hobo-yu/hass-iotbull)
 
 ---
 
@@ -77,7 +77,7 @@ esphome run bull-c3.yaml
 
 ### 3. 注入密钥（二选一）
 
-**方式 A（推荐）**：部署 [hass-iotbull](https://github.com/15158193831/hass-iotbull) HA 集成，
+**方式 A（推荐）**：部署 [hass-iotbull](https://github.com/hobo-yu/hass-iotbull) HA 集成，
 手机号 + 验证码登录后自动换出 key 并调用 `bull_set_key` 下发到本节点。
 
 **方式 B（无 HA）**：用 HA 仓库里的 `tools/bull_fetch.py` 在电脑旁取 key，
