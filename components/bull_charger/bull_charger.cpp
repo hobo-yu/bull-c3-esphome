@@ -165,9 +165,20 @@ void BullCharger::set_session_key(const std::string &key_hex, const std::string 
     ESP_LOGW(TAG, "set_session_key: NVS save failed (key still active in RAM)");
   }
   ESP_LOGI(TAG, "session key updated & saved: key=%s... iv=%s", key_hex.substr(0, 8).c_str(), iv.c_str());
-  // Re-authenticate with the new material on the current/link connection.
+  // Re-authenticate with the new material straight away. The BLE link is usually
+  // already up when HA pushes a key, and the connect callback will NOT fire again
+  // for an existing link — resetting to WAIT_CONNECT here would leave the node
+  // unauthenticated (and silently publishing stale values) until the pile drops
+  // the connection. So run the handshake in place when connected.
   this->authenticated_ = false;
-  this->phase_ = Phase::WAIT_CONNECT;
+  if (this->parent() != nullptr && this->parent()->connected()) {
+    this->cipher_capture_ = false;
+    this->send_auth_random_(this->iv_);
+    ESP_LOGI(TAG, "set_session_key: re-authenticating on live connection");
+  } else {
+    this->phase_ = Phase::WAIT_CONNECT;
+    ESP_LOGI(TAG, "set_session_key: will authenticate on next connect");
+  }
 }
 
 void BullCharger::request_cipher(const std::string &random) {
